@@ -1,7 +1,6 @@
 import 'dart:math' show max, min;
 
-import 'package:PiliPlus/models/common/video/audio_quality.dart';
-import 'package:PiliPlus/models/common/video/video_quality.dart';
+import 'package:PiliPlus/models/common/video/base_quality.dart';
 import 'package:PiliPlus/models_new/sponsor_block/segment_item.dart';
 import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -60,16 +59,6 @@ class PlayUrlModel {
   String? curLanguage;
   Language? language;
   List<SegmentItemModel>? clipInfoList;
-
-  int findAvailableVideoQuality(int preferredQuality) {
-    final curHighestVideoQa = dash!.video!.first.quality.code;
-    if (acceptQuality case final qualitys?
-        when preferredQuality <= curHighestVideoQa) {
-      return qualitys.findClosestTarget((e) => e <= preferredQuality, max);
-    } else {
-      return curHighestVideoQa;
-    }
-  }
 
   /// 在 (currentQuality, preferredQuality] 区间内取视频支持的最高会员画质，用于试用
   int? findTrialVipQuality(int preferredQuality, int currentQuality) {
@@ -454,6 +443,24 @@ class Volume {
       targetTp: json["target_tp"] ?? 0,
       // multiSceneArgs: json["multi_scene_args"] == null ? null : MultiSceneArgs.fromJson(json["multi_scene_args"]),
     );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'measured_i': measuredI,
+    'measured_lra': measuredLra,
+    'measured_tp': measuredTp,
+    'measured_threshold': measuredThreshold,
+    'target_offset': targetOffset,
+    'target_i': targetI,
+    'target_tp': targetTp,
+  };
+
+  static Volume? fromCache(dynamic json) {
+    if (json == null) return null;
+    try {
+      return .fromJson(json);
+    } catch (_) {}
+    return null;
   }
 
   String format(Map<String, num> config) {

@@ -6,7 +6,7 @@ import 'package:PiliPlus/grpc/bilibili/metadata/device.pb.dart';
 import 'package:PiliPlus/grpc/bilibili/metadata/fawkes.pb.dart';
 import 'package:PiliPlus/grpc/bilibili/metadata/locale.pb.dart';
 import 'package:PiliPlus/grpc/bilibili/metadata/network.pb.dart' as network;
-import 'package:PiliPlus/utils/login_utils.dart';
+import 'package:PiliPlus/utils/accounts/account.dart';
 import 'package:PiliPlus/utils/utils.dart';
 
 /// gRPC 请求伪装的客户端身份
@@ -30,7 +30,6 @@ abstract final class GrpcHeaders {
   static const _biliChannel = 'master';
   static const _device = 'android';
 
-  static String get _buvid => LoginUtils.buvid;
   static String get _traceId => Constants.traceId;
   static String get _sessionId => Utils.generateRandomString(8);
 
@@ -41,11 +40,11 @@ abstract final class GrpcHeaders {
             'build/${client.build} channel/$_biliChannel '
             'innerVer/${client.build} osVer/15 network/2';
 
-  static String _deviceBin(GrpcClient client) => base64Encode(
+  static String _deviceBin(GrpcClient client, String buvid) => base64Encode(
     Device(
       appId: 5,
       build: client.build,
-      buvid: _buvid,
+      buvid: buvid,
       mobiApp: client.mobiApp,
       platform: _device,
       channel: _biliChannel,
@@ -62,7 +61,6 @@ abstract final class GrpcHeaders {
     'x-bili-gaia-vtoken': '',
     'x-bili-aurora-zone': '',
     'x-bili-trace-id': _traceId,
-    'buvid': _buvid,
     'bili-http-engine': 'cronet',
     // 'te': 'trailers', // dio not supported
     'x-bili-network-bin': base64Encode(
@@ -88,24 +86,26 @@ abstract final class GrpcHeaders {
     ).writeToBuffer(),
   );
 
-  static Map<String, String> newHeaders([
-    String? accessKey,
+  static Map<String, String> newHeaders(
+    Account account, [
     GrpcClient client = GrpcClient.hd,
   ]) {
     return {
       ..._base,
       'user-agent': _userAgent(client),
-      'x-bili-device-bin': _deviceBin(client),
-      if (accessKey != null) 'authorization': 'identify_v1 $accessKey',
+      if (account.accessKey != null)
+        'authorization': 'identify_v1 ${account.accessKey}',
+      'buvid': account.buvid,
       'x-bili-fawkes-req-bin': _fawkes(client),
+      'x-bili-device-bin': _deviceBin(client, account.buvid),
       'x-bili-metadata-bin': base64Encode(
         Metadata(
-          accessKey: accessKey,
+          accessKey: account.accessKey,
           mobiApp: client.mobiApp,
           device: _device,
           build: client.build,
           channel: _biliChannel,
-          buvid: _buvid,
+          buvid: account.buvid,
           platform: _device,
         ).writeToBuffer(),
       ),

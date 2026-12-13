@@ -64,7 +64,7 @@ class AccountManager extends Interceptor {
       options.headers.addAll(
         client == null
             ? account.grpcHeaders
-            : GrpcHeaders.newHeaders(account.accessKey, client),
+            : GrpcHeaders.newHeaders(account, client),
       );
       return handler.next(options);
     }
